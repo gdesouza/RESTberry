@@ -77,3 +77,17 @@ JSON errors have the form `{ "error": "message" }`. Mutations require `Content-T
 `npm test` uses Node's built-in runner and an isolated simulation backend. Tests exercise the pin lifecycle, validation and fixed-pin protection, authentication and origins, service allowlists, disabled power controls, command argument construction, hardware callback handling with a fake driver, and asset delivery. The tests never execute real power or service commands. Desktop and mobile browser checks were also run against the dashboard to configure a pin, write HIGH and reset to input.
 
 Frontend files are in `public/`; API routing is in `api/server.js`, and hardware/system adapters are in `api/lib/`. There are no external fonts, CDN scripts, or build dependencies.
+
+## Continuous integration and code coverage
+
+GitHub Actions runs the unit tests with coverage on every push and pull request, and supports manual runs from the Actions tab. The matrix checks Node.js 22 and 24 on Ubuntu. CI uses the simulation backend and a fake GPIO driver; it does not need Raspberry Pi hardware, secrets, service permissions, or native GPIO dependencies.
+
+Run the same coverage command locally:
+
+```sh
+npm run test:coverage
+```
+
+Node's built-in runner prints line, branch and function coverage to the terminal and writes an LCOV report to `coverage/lcov.info`. Each run clears previous coverage output. Download the `coverage-node-22` or `coverage-node-24` artifact from the workflow run to use the LCOV report in your editor or coverage tools. Artifacts are retained for 14 days. Tests retain their normal failing exit status; coverage reporting does not hide failures.
+
+Coverage is scoped to `api/**/*.js`; it excludes test code and browser JavaScript. Dashboard browser checks and physical GPIO validation are separate from this unit-test workflow. No coverage upload service or token is required.
