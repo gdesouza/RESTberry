@@ -3,11 +3,23 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { createApp } = require("../api/server");
 const { Gpio } = require("../api/lib/gpio");
-async function fixture(t, options = {}) {
-  const app = createApp({
+// Tests must never inherit device credentials, permissions, or real commands.
+function testApp(options = {}) {
+  return createApp({
+    token: "",
+    services: [],
+    power: false,
+    run: async () => {
+      throw new Error(
+        "Unexpected device command: inject a fake runner explicitly",
+      );
+    },
     ...options,
     gpio: options.gpio || new Gpio("simulation"),
   });
+}
+async function fixture(t, options = {}) {
+  const app = testApp(options);
   await new Promise((r) => app.server.listen(0, "127.0.0.1", r));
   t.after(
     () =>
@@ -170,7 +182,7 @@ test("hardware adapter handles callbacks, low initialization, reads, input reset
   assert.equal((await gpio.get(11)).mode, "unconfigured");
 });
 test("web assets are served with security headers", async (t) => {
-  const { server } = createApp({ gpio: new Gpio("simulation") });
+  const { server } = testApp();
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   t.after(() => {
     server.close();
@@ -182,5 +194,54 @@ test("web assets are served with security headers", async (t) => {
     assert.equal(r.status, 200);
     assert.ok(r.headers.get("content-security-policy"));
     assert.ok((await r.text()).length > 100);
+  }
+});
+
+test("fixtures ignore host device configuration and never use the real runner", async (t) => {
+  const names = [
+    "GPIO_MODE",
+    "RESTBERRY_TOKEN",
+    "RESTBERRY_SERVICES",
+    "RESTBERRY_ALLOW_POWER",
+  ];
+  const previous = Object.fromEntries(
+    names.map((name) => [name, process.env[name]]),
+  );
+  try {
+    process.env.GPIO_MODE = "hardware";
+    process.env.RESTBERRY_TOKEN = "host-token";
+    process.env.RESTBERRY_SERVICES = "not-a-valid-service-name";
+    process.env.RESTBERRY_ALLOW_POWER = "1";
+    const request = await fixture(t);
+    const system = await request("/api/system");
+    assert.equal(system.status, 200);
+    assert.equal(system.data.gpioMode, "simulation");
+    assert.equal(system.data.authenticated, false);
+    assert.deepEqual(system.data.capabilities, { services: [], power: false });
+    assert.deepEqual((await request("/api/services")).data, []);
+    for (const action of ["reboot", "shutdown"]) {
+      assert.equal(
+        (await request(`/api/system/${action}`, "POST", { confirm: action }))
+          .status,
+        403,
+      );
+    }
+    // Even an intentionally enabled test control cannot fall through to execFile.
+    const enabled = await fixture(t, { power: true });
+    assert.equal(
+      (await enabled("/api/system/shutdown", "POST", { confirm: "shutdown" }))
+        .status,
+      503,
+    );
+    const service = await fixture(t, { services: ["ssh.service"] });
+    assert.equal(
+      (await service("/api/services/ssh.service/restart", "POST", {})).status,
+      503,
+    );
+  } finally {
+    for (const name of names) {
+      if (previous[name] === undefined) delete process.env[name];
+      else process.env[name] = previous[name];
+    }
   }
 });
