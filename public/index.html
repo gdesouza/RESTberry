@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101b19" />
+    <title>RESTberry · Device console</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <aside>
+      <a class="brand" href="/" aria-label="RESTberry home"
+        ><span class="brand-icon">R<span>•</span></span> RESTberry</a
+      >
+      <div class="workspace">DEVICE WORKSPACE</div>
+      <nav>
+        <a href="#overview" class="active">◫ <span>Overview</span></a
+        ><a href="#gpio">⌘ <span>GPIO controls</span></a
+        ><a href="#services">▤ <span>Services</span></a
+        ><a href="#activity">◷ <span>Activity</span></a>
+      </nav>
+      <div class="aside-bottom">
+        <span class="status-dot"></span> Local device manager<small
+          >RESTberry / v1.0</small
+        >
+      </div>
+    </aside>
+    <main id="overview">
+      <header>
+        <span class="breadcrumb">Workspace <span>/</span> Device overview</span
+        ><button id="connect" class="secondary">
+          Access token <span>↗</span>
+        </button>
+      </header>
+      <div class="title-row">
+        <div>
+          <div class="eyebrow">YOUR DEVICE, AT A GLANCE</div>
+          <h1>Device overview<span class="accent">.</span></h1>
+          <p>Monitor your Raspberry Pi. Take control of what’s connected.</p>
+        </div>
+        <button id="refresh" class="secondary">↻ &nbsp; Refresh</button>
+      </div>
+      <div id="notice" role="status" hidden></div>
+      <section class="device-bar">
+        <div class="device-icon">▦</div>
+        <div>
+          <h2 id="hostname">Connecting to device…</h2>
+          <span id="model">Waiting for device information</span>
+        </div>
+        <div class="device-state">
+          <span id="connection" class="badge">Connecting</span
+          ><span id="mode" class="badge muted">—</span>
+        </div>
+      </section>
+      <section class="stats" aria-label="Device metrics">
+        <article>
+          <div class="metric-label">CPU load <span>⌁</span></div>
+          <strong id="cpu">—</strong
+          ><small id="cores">1 minute load average</small>
+          <div class="meter"><i id="cpu-meter"></i></div>
+        </article>
+        <article>
+          <div class="metric-label">Memory <span>▥</span></div>
+          <strong id="memory">—</strong
+          ><small id="memory-detail">Waiting for data</small>
+          <div class="meter"><i id="memory-meter"></i></div>
+        </article>
+        <article>
+          <div class="metric-label">Temperature <span>♧</span></div>
+          <strong id="temperature">—</strong><small>CPU thermal sensor</small>
+          <div class="metric-foot">Live device reading</div>
+        </article>
+        <article>
+          <div class="metric-label">Uptime <span>◷</span></div>
+          <strong id="uptime">—</strong
+          ><small id="disk">Waiting for data</small>
+          <div class="metric-foot">Since last boot</div>
+        </article>
+      </section>
+      <div class="content-grid">
+        <section id="gpio" class="panel">
+          <div class="panel-heading">
+            <div>
+              <h2>GPIO controls <span class="count">40 pins</span></h2>
+              <p>Physical pin numbering · 40-pin header</p>
+            </div>
+            <span class="label-green">● &nbsp; Live state</span>
+          </div>
+          <div class="gpio-layout">
+            <div>
+              <div class="board-heading">
+                <span>J8 HEADER</span><span>USB ↓</span>
+              </div>
+              <div id="pinboard" class="pinboard"></div>
+              <div class="legend">
+                <span><i class="dot io"></i> GPIO</span
+                ><span><i class="dot voltage"></i> Power</span
+                ><span><i class="dot ground"></i> Ground / ID</span>
+              </div>
+            </div>
+            <div class="pin-editor">
+              <span class="eyebrow">SELECTED PIN</span>
+              <h3 id="pin-name">Physical pin 7</h3>
+              <p id="pin-description">GPIO 4</p>
+              <label for="pin-mode">Pin mode</label
+              ><select id="pin-mode">
+                <option value="unconfigured">Unconfigured</option>
+                <option value="input">Input</option>
+                <option value="output">Output</option></select
+              ><button id="apply-mode" class="primary">
+                Apply configuration
+              </button>
+              <div class="value-heading">
+                Digital value <span id="pin-value">—</span>
+              </div>
+              <div class="segmented">
+                <button id="low">LOW <small>0</small></button
+                ><button id="high">HIGH <small>1</small></button>
+              </div>
+              <p class="help" id="pin-help">
+                Configure as output to control this pin.
+              </p>
+              <button id="release" class="secondary full">
+                Reset to input
+              </button>
+              <div class="wiring-note">
+                ⓘ &nbsp; GPIO uses 3.3V logic. Disconnect power before changing
+                wiring.
+              </div>
+            </div>
+          </div>
+        </section>
+        <div class="right-column">
+          <section class="panel" id="system">
+            <div class="panel-heading">
+              <div>
+                <h2>System details</h2>
+                <p>A closer look at your device</p>
+              </div>
+              <span>↗</span>
+            </div>
+            <dl id="details">
+              <dt>Operating system</dt>
+              <dd>—</dd>
+            </dl>
+          </section>
+          <section class="panel" id="services">
+            <div class="panel-heading">
+              <div>
+                <h2>Services</h2>
+                <p>Manage enabled system services</p>
+              </div>
+              <span>▤</span>
+            </div>
+            <div id="service-list" class="empty">Loading services…</div>
+          </section>
+          <section class="panel power-panel">
+            <h2>Power controls</h2>
+            <p>Reboot or safely shut down your device.</p>
+            <div class="power-buttons">
+              <button class="secondary" id="reboot">↻ &nbsp; Reboot</button
+              ><button class="danger" id="shutdown">⏻ &nbsp; Shut down</button>
+            </div>
+            <small id="power-note"
+              >Power controls are disabled by default.</small
+            >
+          </section>
+        </div>
+      </div>
+      <section id="activity" class="panel activity">
+        <div class="panel-heading">
+          <div>
+            <h2>Recent activity</h2>
+            <p>Control operations from this server session</p>
+          </div>
+          <span class="eyebrow">LATEST 100 EVENTS</span>
+        </div>
+        <div id="events" class="empty">
+          No activity yet. Your device operations will appear here.
+        </div>
+      </section>
+      <footer>
+        <span
+          ><span class="status-dot"></span> Auto-refresh every 5 seconds</span
+        ><span>Made for the little computer that can.</span>
+      </footer>
+    </main>
+    <dialog id="token-dialog">
+      <form id="token-form">
+        <h2>Connect to your device</h2>
+        <p>
+          Enter the access token configured on your Raspberry Pi. It stays in
+          this tab’s session.
+        </p>
+        <label for="token">Access token</label
+        ><input id="token" type="password" autocomplete="off" />
+        <div class="dialog-actions">
+          <button type="button" id="cancel-token" class="secondary">
+            Cancel</button
+          ><button class="primary" type="submit">Connect</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="confirm-dialog">
+      <h2 id="confirm-title">Confirm action</h2>
+      <p id="confirm-text"></p>
+      <div class="dialog-actions">
+        <button id="cancel-action" class="secondary">Cancel</button
+        ><button id="confirm-action" class="danger">Confirm</button>
+      </div>
+    </dialog>
+  </body>
+</html>
